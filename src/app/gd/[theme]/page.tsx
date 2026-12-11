@@ -286,8 +286,6 @@ export default function GDPage({ params }: { params: Promise<{ theme: string }> 
     return () => { if (timerRef.current) clearInterval(timerRef.current); };
   }, [phase, practiceMode]);
 
-  if (!theme) return <div style={{ padding: 32, textAlign: "center" }}>テーマが見つかりません</div>;
-
   const totalScore = Math.round(Object.values(scores).reduce((a, b) => a + b, 0) / 6);
   const gradeLabel = totalScore >= 80 ? "優秀" : totalScore >= 65 ? "良好" : totalScore >= 50 ? "普通" : "要練習";
   const gradeColor = totalScore >= 80 ? "#22C55E" : totalScore >= 65 ? C.orange : totalScore >= 50 ? C.gold : C.red;
@@ -332,6 +330,8 @@ export default function GDPage({ params }: { params: Promise<{ theme: string }> 
     finally { setLoading(false); }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [themeId, rawMessages, scores, characterSettings, practiceMode, secondsLeft]);
+
+  if (!theme) return <div style={{ padding: 32, textAlign: "center" }}>テーマが見つかりません</div>;
 
   const handleStart = () => {
     if (!practiceMode) return;
