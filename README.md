@@ -1,48 +1,49 @@
+# igakubu-ai
+
 ![CI](https://github.com/Runa3313/igakubu-ai/actions/workflows/ci.yml/badge.svg)
 
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+AI-powered practice tool for Japanese medical school applicants, built during an internship at Studykarte Inc. It combines two modes:
 
-## Getting Started
+- **Individual interview practice** — an AI interviewer asks university-specific questions and follows up on vague or weak answers. Each answer receives a score, an admission-policy match score, strengths, improvements, and a model answer.
+- **Group discussion (GD) practice** — four AI participants with adjustable intelligence, stance, and quirks discuss a theme with the user. Real-time scores cover listening, logic, empathy, redirecting the discussion, timing, and specificity.
 
-First, run the development server:
+Both modes support **time-limited** (matches the real exam length) and **turn-based** practice.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+## Tech stack
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Next.js (App Router) · React · TypeScript · Claude API (Anthropic SDK) · Vitest · GitHub Actions · Vercel
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+The API key stays server-side in Next.js route handlers (`/api/gd`, `/api/interview`).
 
 ## Testing
 
-- Unit tests: LLM-response parsing, score clamping, interview-turn construction (Vitest)
-- API tests: both route handlers with the Anthropic SDK mocked (no network, no cost)
-- Data integrity tests: universities / themes / characters
-- CI: type-check, tests with coverage, and production build on every push (GitHub Actions)
+- **Unit tests** — LLM-response parsing, score clamping, interview-turn construction
+- **API tests** — both route handlers with the Anthropic SDK mocked (no network, no cost)
+- **Data-integrity tests** — universities, themes, characters
+- **CI** — lint, generated Next.js route types, type-check, tests with coverage, and production build on every push
 
-    npm test
-    npm run test:coverage
+```bash
+npm test
+npm run test:coverage
+```
 
-## Learn More
+## Getting started
 
-To learn more about Next.js, take a look at the following resources:
+```bash
+npm install
+echo "ANTHROPIC_API_KEY=your-key" > .env.local
+npm run dev
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Open http://localhost:3000.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Project structure
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```
+src/
+  app/
+    gd/ interview/        # practice pages
+    api/gd/ api/interview/ # server-side Claude API calls
+  lib/                    # parsing & turn-building logic (unit-tested)
+  data/                   # universities, themes, characters
+```
