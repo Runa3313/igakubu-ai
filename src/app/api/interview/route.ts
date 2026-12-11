@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import Anthropic from "@anthropic-ai/sdk";
 import { universities } from "@/data/universities";
+import { extractJson } from "@/lib/parse";
+import { prepareInterviewTurn } from "@/lib/interview";
 
 const client = new Anthropic();
 
@@ -36,29 +38,22 @@ ${univ.commonQuestions.map((q, i) => `${i + 1}. ${q}`).join("\n")}
 以下のJSON形式のみで返してください:
 {"score":0〜100,"good_points":["良かった点1〜2つ"],"improve_points":["改善点1〜2つ"],"better_answer":"より良い回答例2〜3文","adpoli_match":0〜100}`;
 
-  const lastQuestion = messages[messages.length - 1]?.content || "";
-  const interviewerMessages = messages.map((m: { role: string; content: string }) => ({
-    role: m.role === "interviewer" ? "assistant" as const : "user" as const,
-    content: m.content,
-  }));
-  interviewerMessages.push({ role: "user", content: studentText });
+  const { lastQuestion, anthropicMessages } = prepareInterviewTurn(messages, studentText);
 
   try {
     const [interviewerRes, feedbackRes] = await Promise.all([
-      client.messages.create({ model: "claude-sonnet-4-6", max_tokens: 300, system: interviewerSys, messages: interviewerMessages }),
+      client.messages.create({ model: "claude-sonnet-4-6", max_tokens: 300, system: interviewerSys, messages: anthropicMessages }),
       client.messages.create({ model: "claude-sonnet-4-6", max_tokens: 800, system: feedbackSys, messages: [{ role: "user", content: `質問：${lastQuestion}\n\n学生の回答：${studentText}` }] }),
     ]);
 
     const nextQ = interviewerRes.content[0].type === "text" ? interviewerRes.content[0].text : "";
     const rawFb = feedbackRes.content[0].type === "text" ? feedbackRes.content[0].text : "";
 
-    let parsedFb = null;
-    try {
-      const start = rawFb.indexOf("{"); const end = rawFb.lastIndexOf("}");
-      if (start !== -1 && end !== -1) parsedFb = JSON.parse(rawFb.slice(start, end + 1));
-    } catch { parsedFb = null; }
-
-    if (parsedFb) { parsedFb._question = lastQuestion; parsedFb._answer = studentText; }
+    const parsedFb = extractJson<Record<string, unknown>>(rawFb);
+    if (parsedFb) {
+      parsedFb._question = lastQuestion;
+      parsedFb._answer = studentText;
+    }
 
     return NextResponse.json({ nextQuestion: nextQ, feedback: parsedFb, isLastTurn: isLastTurn || nearEnd });
   } catch (err) {

@@ -3,6 +3,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { characters } from "@/data/characters";
 import { themes } from "@/data/themes";
 import { CharacterSettings } from "@/types";
+import { getField, noneToEmpty, parseScores, parseTurns } from "@/lib/parse";
 
 const client = new Anthropic();
 
@@ -73,34 +74,17 @@ FEEDBACK_TIP: [ヒント or NONE]
   });
 
   const text = response.content[0].type === "text" ? response.content[0].text : "";
-  const get = (key: string) => text.match(new RegExp(`${key}:\\s*(.+)`))?.[1]?.trim() ?? "";
-
-  const turns = [1,2,3].map((n) => {
-    const speaker = get(`TURN_${n}_SPEAKER`);
-    const message = get(`TURN_${n}_MESSAGE`);
-    const innerVoice = get(`TURN_${n}_INNER_VOICE`);
-    if (!speaker || speaker === "NONE" || !message || message === "NONE") return null;
-    const character = characters.find((c) => c.name === speaker);
-    const s = settings.find((s) => s.characterId === character?.id);
-    return { speaker, characterId: character?.id ?? "serious", emoji: character?.emoji ?? "🎓", color: character?.color ?? "blue", stance: s?.stance ?? "中立", message, innerVoice: innerVoice === "NONE" ? "" : innerVoice };
-  }).filter(Boolean);
+  const userTurn = getField(text, "USER_TURN") === "YES";
 
   return NextResponse.json({
-    turns,
-    userTurn: get("USER_TURN") === "YES",
-    nextPrompt: get("USER_TURN") === "YES" ? get("NEXT_PROMPT") : "",
-    scores: {
-      listening:   Math.min(100, Math.max(0, parseInt(get("SCORE_LISTENING"))   || scores?.listening   || 50)),
-      logic:       Math.min(100, Math.max(0, parseInt(get("SCORE_LOGIC"))       || scores?.logic       || 50)),
-      empathy:     Math.min(100, Math.max(0, parseInt(get("SCORE_EMPATHY"))     || scores?.empathy     || 50)),
-      redirect:    Math.min(100, Math.max(0, parseInt(get("SCORE_REDIRECT"))    || scores?.redirect    || 50)),
-      timing:      Math.min(100, Math.max(0, parseInt(get("SCORE_TIMING"))      || scores?.timing      || 50)),
-      specificity: Math.min(100, Math.max(0, parseInt(get("SCORE_SPECIFICITY")) || scores?.specificity || 50)),
-    },
+    turns: parseTurns(text, characters, settings),
+    userTurn,
+    nextPrompt: userTurn ? noneToEmpty(getField(text, "NEXT_PROMPT")) : "",
+    scores: parseScores(text, scores),
     feedback: {
-      good:    get("FEEDBACK_GOOD")    === "NONE" ? "" : get("FEEDBACK_GOOD"),
-      improve: get("FEEDBACK_IMPROVE") === "NONE" ? "" : get("FEEDBACK_IMPROVE"),
-      tip:     get("FEEDBACK_TIP")     === "NONE" ? "" : get("FEEDBACK_TIP"),
+      good: noneToEmpty(getField(text, "FEEDBACK_GOOD")),
+      improve: noneToEmpty(getField(text, "FEEDBACK_IMPROVE")),
+      tip: noneToEmpty(getField(text, "FEEDBACK_TIP")),
     },
     rawMessages: [...formattedMessages, { role: "assistant", content: text }],
   });
